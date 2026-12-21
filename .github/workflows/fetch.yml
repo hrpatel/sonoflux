@@ -1,0 +1,48 @@
+name: Sonoflux Snapshot Fetch
+
+on:
+  # Run every Sunday at midnight UTC
+  schedule:
+    - cron: "0 0 * * 0"
+
+  # Allow manual trigger from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # needed to commit snapshots.jsonl back to the repo
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch playlist snapshots
+        env:
+          SPOTIFY_CLIENT_ID:     ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+        run: python scripts/fetch_playlist.py
+
+      - name: Commit new snapshots
+        run: |
+          git config user.name  "Sonoflux Bot"
+          git config user.email "bot@sonoflux"
+          git add data/snapshots.jsonl
+          # Only commit if there are actual changes
+          if git diff --cached --quiet; then
+            echo "No new snapshots to commit."
+          else
+            git commit -m "snapshot: $(date -u '+%Y-%m-%d')"
+            git push
+          fi

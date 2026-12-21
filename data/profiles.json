@@ -1,0 +1,14 @@
+{
+  "profiles": [
+    {
+      "id": "main",
+      "name": "My Playlists",
+      "playlists": [
+        {
+          "id": "spotify:playlist:REPLACE_WITH_YOUR_PLAYLIST_ID",
+          "name": "Main Vibes"
+        }
+      ]
+    }
+  ]
+}
